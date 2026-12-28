@@ -56,6 +56,14 @@ jobs:
           path: ./*.rpm
           retention-days: 1
 
+  debug-artifact:
+    runs-on: ubuntu-latest
+    needs: [build-centos, build-debian]
+    steps:
+      # get binaries created by other jobs
+      - uses: actions/download-artifact@v8
+      - run: ls -lR
+
   repo-debian:
     runs-on: ubuntu-latest
     needs: [build-debian]
