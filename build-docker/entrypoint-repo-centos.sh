@@ -12,7 +12,7 @@ cd /dhcpy6d
 gpg --import signing_key.asc
 
 # put package to its later place
-cp -r ${ARTIFACT_DIR}/*.rpm dhcpy6d-jekyll/docs/repo/${RELEASE}/centos
+cp -r build-centos/*.rpm dhcpy6d-jekyll/docs/repo/${RELEASE}/centos
 
 # RELEASE is a runtime --env argument to make it easier to provide stable and latest reo
 cd dhcpy6d-jekyll/docs/repo/${RELEASE}/centos

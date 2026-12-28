@@ -12,7 +12,7 @@ cd /dhcpy6d
 gpg --import signing_key.asc
 
 # put package to its later place
-cp -r ${ARTIFACT_DIR}/*.deb dhcpy6d-jekyll/docs/repo/${RELEASE}/debian
+cp -r build-debian/*.deb dhcpy6d-jekyll/docs/repo/${RELEASE}/debian
 
 # RELEASE is a runtime --env argument to make it easier to provide stable and latest reo
 cd dhcpy6d-jekyll/docs/repo/${RELEASE}/debian
