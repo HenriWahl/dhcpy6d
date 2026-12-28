@@ -67,7 +67,9 @@ jobs:
       - run: cd build-debian && sha256sum *dhcpy6d* > ../sha256sums.txt
       - run: cd build-centos && md5sum *dhcpy6d* >> ../md5sums.txt
       - run: cd build-centos && sha256sum *dhcpy6d* >> ../sha256sums.txt
-      - uses: ncipollo/release-action@v1.21.0
+      - run: ls -lR
+      # maybe needs to be replaced
+      - uses: marvinpinto/action-automatic-releases@latest
         with:
           repo_token: "${{ secrets.GITHUB_TOKEN }}"
           automatic_release_tag: "latest"
