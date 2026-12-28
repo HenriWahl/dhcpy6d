@@ -25,13 +25,14 @@ jobs:
                               --volume ${{ github.workspace }}/build-docker/entrypoint-${{ github.job }}.sh:/entrypoint.sh \
                               --entrypoint /entrypoint.sh \
                               build-${{ github.job }}
+      # debug
+      - run: find . -name "*.deb"
       # upload results
       - uses: actions/upload-artifact@v7
         with:
           path: ./*.deb
           retention-days: 1
           name: ${{ github.job }}
-
 
   build-centos:
     runs-on: ubuntu-latest
@@ -55,6 +56,7 @@ jobs:
         with:
           path: ./*.rpm
           retention-days: 1
+          name: ${{ github.job }}
 
   debug-artifact:
     runs-on: ubuntu-latest
@@ -91,6 +93,7 @@ jobs:
       - run: |
           /usr/bin/docker run --volume ${{ github.workspace }}:/dhcpy6d \
                               --volume ${{ github.workspace }}/build-docker/entrypoint-${{ github.job }}.sh:/entrypoint.sh \
+                              --volume ${{ github.workspace }}/${{ github-job }}:/dhcpy6d/artifact \
                               --entrypoint /entrypoint.sh \
                               --env RELEASE=${{ env.release }} \
                               ${{ github.job }}
@@ -126,6 +129,7 @@ jobs:
       - run: |
           /usr/bin/docker run --volume ${{ github.workspace }}:/dhcpy6d \
                               --volume ${{ github.workspace }}/build-docker/entrypoint-${{ github.job }}.sh:/entrypoint.sh \
+                              --volume ${{ github.workspace }}/${{ github-job }}:/dhcpy6d/artifact \
                               --entrypoint /entrypoint.sh \
                               --env RELEASE=${{ env.release }} \
                               ${{ github.job }}
