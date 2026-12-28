@@ -14,7 +14,7 @@ jobs:
       dist: debian
     steps:
       # get source
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
       # build container image for package creation
       - run: /usr/bin/docker build -t build-${{ github.job }} -f build-docker/Dockerfile-${{ env.dist }} .
       # make entrypoints executable
@@ -30,6 +30,8 @@ jobs:
         with:
           path: ./*.deb
           retention-days: 1
+          name: ${{ github.job }}
+
 
   build-centos:
     runs-on: ubuntu-latest
@@ -37,7 +39,7 @@ jobs:
       dist: centos
     steps:
       # get source
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
       # build container image for package creation
       - run: /usr/bin/docker build -t build-${{ github.job }} -f build-docker/Dockerfile-${{ env.dist }} .
       # make entrypoints executable
@@ -60,9 +62,9 @@ jobs:
     env:
       dist: debian
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
       # get binaries created by other jobs
-      - uses: actions/download-artifact@v2
+      - uses: actions/download-artifact@v8
       # build container image for repo packaging, using the same as for building
       - run: /usr/bin/docker build -t ${{ github.job }} -f build-docker/Dockerfile-${{ env.dist }} .
       # make entrypoints executable
@@ -95,9 +97,9 @@ jobs:
     env:
       dist: centos
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
       # get binaries created by other jobs
-      - uses: actions/download-artifact@v2
+      - uses: actions/download-artifact@v8
       # build container image for repo packaging, using the same as for building
       - run: /usr/bin/docker build -t ${{ github.job }} -f build-docker/Dockerfile-${{ env.dist }} .
       # make entrypoints executable
@@ -127,12 +129,16 @@ jobs:
     runs-on: ubuntu-latest
     needs: [build-debian, build-centos]
     steps:
-      - uses: actions/download-artifact@v2
-      - run: cd artifact && md5sum *dhcpy6d* > md5sums.txt
-      - run: cd artifact && sha256sum *dhcpy6d* > sha256sums.txt
-      - uses: marvinpinto/action-automatic-releases@latest
+      - uses: actions/download-artifact@v8
+      - run: cd build-debian && md5sum *dhcpy6d* > ../md5sums.txt
+      - run: cd build-debian && sha256sum *dhcpy6d* > ../sha256sums.txt
+      - run: cd build-centos && md5sum *dhcpy6d* >> ../md5sums.txt
+      - run: cd build-centos && sha256sum *dhcpy6d* >> ../sha256sums.txt
+      - uses: ncipollo/release-action@v1.21.0
         with:
           repo_token: "${{ secrets.GITHUB_TOKEN }}"
           prerelease: true
           files: |
-            artifact/*
+             build-debian/*
+             build-centos/*
+             *sums.txt
