@@ -93,7 +93,7 @@ jobs:
       - run: |
           /usr/bin/docker run --volume ${{ github.workspace }}:/dhcpy6d \
                               --volume ${{ github.workspace }}/build-docker/entrypoint-${{ github.job }}.sh:/entrypoint.sh \
-                              --volume ${{ github.workspace }}/${{ github-job }}:/dhcpy6d/artifact \
+                              --volume ${{ github.workspace }}/${{ github.job }}:/dhcpy6d/artifact \
                               --entrypoint /entrypoint.sh \
                               --env RELEASE=${{ env.release }} \
                               ${{ github.job }}
@@ -129,7 +129,7 @@ jobs:
       - run: |
           /usr/bin/docker run --volume ${{ github.workspace }}:/dhcpy6d \
                               --volume ${{ github.workspace }}/build-docker/entrypoint-${{ github.job }}.sh:/entrypoint.sh \
-                              --volume ${{ github.workspace }}/${{ github-job }}:/dhcpy6d/artifact \
+                              --volume ${{ github.workspace }}/${{ github.job }}:/dhcpy6d/artifact \
                               --entrypoint /entrypoint.sh \
                               --env RELEASE=${{ env.release }} \
                               ${{ github.job }}
