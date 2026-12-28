@@ -130,6 +130,7 @@ jobs:
     needs: [build-debian, build-centos]
     steps:
       - uses: actions/download-artifact@v8
+      - run: ls -lR
       - run: cd build-debian && md5sum *dhcpy6d* > ../md5sums.txt
       - run: cd build-debian && sha256sum *dhcpy6d* > ../sha256sums.txt
       - run: cd build-centos && md5sum *dhcpy6d* >> ../md5sums.txt
