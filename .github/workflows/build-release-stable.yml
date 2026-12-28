@@ -93,9 +93,9 @@ jobs:
       - run: |
           /usr/bin/docker run --volume ${{ github.workspace }}:/dhcpy6d \
                               --volume ${{ github.workspace }}/build-docker/entrypoint-${{ github.job }}.sh:/entrypoint.sh \
-                              --volume ${{ github.workspace }}/${{ github.job }}:/dhcpy6d/artifact \
                               --entrypoint /entrypoint.sh \
                               --env RELEASE=${{ env.release }} \
+                              --env ARTIFACT_DIR=${{ github.job }} \
                               ${{ github.job }}
       # commit and push new binaries to dhcpyd-jekyll
       - run: git config --global user.email "repo@dhcpy6d.de" && git config --global user.name "Dhcpy6d Repository"
@@ -129,9 +129,9 @@ jobs:
       - run: |
           /usr/bin/docker run --volume ${{ github.workspace }}:/dhcpy6d \
                               --volume ${{ github.workspace }}/build-docker/entrypoint-${{ github.job }}.sh:/entrypoint.sh \
-                              --volume ${{ github.workspace }}/${{ github.job }}:/dhcpy6d/artifact \
                               --entrypoint /entrypoint.sh \
                               --env RELEASE=${{ env.release }} \
+                              --env ARTIFACT_DIR=${{ github.job }} \
                               ${{ github.job }}
       # commit and push new binaries to dhcpyd-jekyll
       - run: git config --global user.email "repo@dhcpy6d.de" && git config --global user.name "Dhcpy6d Repository"
