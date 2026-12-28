@@ -50,8 +50,13 @@ case "$1" in
     if [ ! -e /var/lib/dhcpy6d/volatile.sqlite ]; then
         touch /var/lib/dhcpy6d/volatile.sqlite
     fi
-    chown $SERVER_USER:$SERVER_GROUP /var/log/dhcpy6d.log /var/lib/dhcpy6d/volatile.sqlite
-    chmod 0660 /var/log/dhcpy6d.log /var/lib/dhcpy6d/volatile.sqlite
+    chown $SERVER_USER:$SERVER_GROUP /var/log/dhcpy6d.log
+    chmod 0660 /var/log/dhcpy6d.log
+    # The service account can replace this file, so do not touch it through a link
+    if [ -f /var/lib/dhcpy6d/volatile.sqlite ] && [ ! -L /var/lib/dhcpy6d/volatile.sqlite ]; then
+        chown -h $SERVER_USER:$SERVER_GROUP /var/lib/dhcpy6d/volatile.sqlite
+        chmod 0660 /var/lib/dhcpy6d/volatile.sqlite
+    fi
     # 6. add DUID entry to /etc/default/dhcpy6d if not yet existing
     TMPFILE=`mktemp`
     cat /usr/share/dhcpy6d/default/dhcpy6d  > "${TMPFILE}"
