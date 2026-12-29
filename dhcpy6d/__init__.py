@@ -24,6 +24,7 @@ import socketserver
 import struct
 import sys
 
+# Allows the tests to access the instances of the imported classes here.
 _LAZY_EXPORTS = {
     'cfg': ('.config', 'cfg'),
     'collected_macs': ('.globals', 'collected_macs'),
