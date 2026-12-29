@@ -100,13 +100,17 @@ if [ -f ${file}.backup-%{version}-%{release} ]
 fi
 
 # set permissions on folder and create empty volatile.sqlite if it does not yet exist
-if [ ! -f ${file} ]
+if [ ! -e ${file} ] && [ ! -L ${file} ]
     then
     /bin/touch ${file}
     /bin/chmod 0770 %{_localstatedir}/lib/%{name}
 fi
-/bin/chown %{dhcpy6d_uid}:%{dhcpy6d_gid} ${file}
-/bin/chmod 0640 ${file}
+# the service account can replace this file, so do not touch it through a link
+if [ -f ${file} ] && [ ! -L ${file} ]
+    then
+    /bin/chown -h %{dhcpy6d_uid}:%{dhcpy6d_gid} ${file}
+    /bin/chmod 0640 ${file}
+fi
 
 # Prepare private state without enabling Reconfigure or replacing existing keys.
 %{__python3} %{_datadir}/%{name}/setup-reconfigure-state \

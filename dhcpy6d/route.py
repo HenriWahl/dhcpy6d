@@ -1,6 +1,6 @@
 # DHCPy6d DHCPv6 Daemon
 #
-# Copyright (C) 2009-2024 Henri Wahl <henri@dhcpy6d.de>
+# Copyright (C) 2009-2026 Henri Wahl <henri@dhcpy6d.de>
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -123,8 +123,8 @@ def manage_prefixes_routes():
         except Exception as err:
             log.error(f"manage_prefixes_routes: removing invalid persisted route '{prefix}/{length}' via "
                       f"'{router}': {err}")
+            volatile_store.deactivate_prefix(prefix)
             volatile_store.remove_route(prefix)
-            continue
         if stale_prefix_configuration(prefix):
             log.error(f"manage_prefixes_routes: deconfiguring stale route for prefix '{prefix}'")
             volatile_store.deactivate_prefix(prefix)
