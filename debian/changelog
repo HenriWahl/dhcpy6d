@@ -1,3 +1,10 @@
+dhcpy6d (1.6.1-1) stable; urgency=medium
+
+  * New upstream release
+    + fix volatile.sqlite bug
+
+ -- Henri Wahl <henri@dhcpy6d.de>  Tue, 29 Dec 2026 12:00:00 +0200
+
 dhcpy6d (1.6.0-1) stable; urgency=medium
 
   * New upstream release
