@@ -7,5 +7,6 @@ set -e
 
 # got to working directory
 cd /dhcpy6d
+
 # run build script
 ./build.sh
