@@ -1,6 +1,6 @@
 # DHCPy6d DHCPv6 Daemon
 #
-# Copyright (C) 2009-2024 Henri Wahl <henri@dhcpy6d.de>
+# Copyright (C) 2009-2026 Henri Wahl <henri@dhcpy6d.de>
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -20,10 +20,10 @@ from binascii import hexlify
 from socket import (AF_INET6,
                     inet_pton)
 
-from dhcpy6d import collected_macs
 from dhcpy6d.client import Client
 from dhcpy6d.config import cfg
 from dhcpy6d.constants import CONST
+from dhcpy6d.globals import collected_macs
 from dhcpy6d.helpers import (colonify_ip6,
                              combine_prefix_length)
 from dhcpy6d.options import OptionTemplate

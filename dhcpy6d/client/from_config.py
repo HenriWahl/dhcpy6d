@@ -1,6 +1,6 @@
 # DHCPy6d DHCPv6 Daemon
 #
-# Copyright (C) 2009-2024 Henri Wahl <henri@dhcpy6d.de>
+# Copyright (C) 2009-2026 Henri Wahl <henri@dhcpy6d.de>
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -21,6 +21,10 @@ from ..config import (Address,
                       Prefix)
 from ..constants import CONST
 from ..domain import get_ip_from_dns
+from ..helpers import (decompress_ip6,
+                       convert_prefix_inline,
+                       inject_dynamic_prefix)
+from ..log import log
 
 from .parse_pattern import (parse_pattern_address,
                             parse_pattern_prefix)
@@ -39,6 +43,14 @@ def from_config(client=None, client_config=None, transaction=None):
                     CONST.OPTION.IA_NA in transaction.ia_options:
             for address in client_config.ADDRESS:
                 if len(address) > 0:
+                    # if address contains $prefix$ replace it and decompress it now
+                    if '$prefix$' in address:
+                        address, collision = inject_dynamic_prefix(address, cfg.PREFIX, allow_legacy_concat=True)
+                        if collision:
+                            log.error(f"Client config processing: implicit $prefix$ concatenation in "
+                                      f"ADDRESS '{address}' for host '{client_config.HOSTNAME}'")
+                        address = decompress_ip6(address)
+
                     # fixed addresses are assumed to be non-temporary
                     #
                     # todo: lifetime of address should be set by config too
@@ -56,6 +68,14 @@ def from_config(client=None, client_config=None, transaction=None):
         if client_config.PREFIX is not None and \
                     CONST.OPTION.IA_PD in transaction.ia_options:
             for prefix in client_config.PREFIX:
+                # if prefix contains $prefix$ replace it and convert it now
+                if isinstance(prefix, str) and '$prefix$' in prefix:
+                    prefix, collision = inject_dynamic_prefix(prefix, cfg.PREFIX, allow_legacy_concat=True)
+                    if collision:
+                        log.error(f"Client config processing: implicit $prefix$ concatenation in "
+                                  f"PREFIX '{prefix}' for host '{client_config.HOSTNAME}'")
+                    prefix = convert_prefix_inline(prefix)
+
                 ia_pd = Prefix(prefix=prefix['address'],
                                length=prefix['length'],
                                preferred_lifetime=cfg.PREFERRED_LIFETIME,
@@ -65,6 +85,7 @@ def from_config(client=None, client_config=None, transaction=None):
 
         if not client_config.CLASS == '':
             # add all addresses which belong to that class
+            configured_addresses = {decompress_ip6(address.ADDRESS) for address in client.addresses}
             for address in cfg.CLASSES[client_config.CLASS].ADDRESSES:
                 # addresses of category 'dns' will be searched in DNS
                 if cfg.ADDRESSES[address].CATEGORY == 'dns':
@@ -72,7 +93,7 @@ def from_config(client=None, client_config=None, transaction=None):
                 else:
                     a = parse_pattern_address(cfg.ADDRESSES[address], client_config, transaction)
                 # in case range has been exceeded a will be None
-                if a:
+                if a and decompress_ip6(a) not in configured_addresses:
                     ia = Address(address=a,
                                  ia_type=cfg.ADDRESSES[address].IA_TYPE,
                                  preferred_lifetime=cfg.ADDRESSES[address].PREFERRED_LIFETIME,
@@ -85,6 +106,7 @@ def from_config(client=None, client_config=None, transaction=None):
                                  dns_rev_zone=cfg.ADDRESSES[address].DNS_REV_ZONE,
                                  dns_ttl=cfg.ADDRESSES[address].DNS_TTL)
                     client.addresses.append(ia)
+                    configured_addresses.add(decompress_ip6(a))
 
             # add all bootfiles which belong to that class
             for bootfile in cfg.CLASSES[client_config.CLASS].BOOTFILES:

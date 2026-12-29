@@ -1,6 +1,6 @@
 # DHCPy6d DHCPv6 Daemon
 #
-# Copyright (C) 2009-2024 Henri Wahl <henri@dhcpy6d.de>
+# Copyright (C) 2009-2026 Henri Wahl <henri@dhcpy6d.de>
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -19,6 +19,7 @@
 import grp
 import os
 import pwd
+import stat
 import sys
 import traceback
 
@@ -54,8 +55,17 @@ class SQLite(Store):
         try:
             if storage_type == 'volatile':
                 storage = cfg.STORE_SQLITE_VOLATILE
-                # set ownership of storage file according to settings
-                os.chown(cfg.STORE_SQLITE_VOLATILE, pwd.getpwnam(cfg.USER).pw_uid, grp.getgrnam(cfg.GROUP).gr_gid)
+                # set ownership of storage file according to settings when started as root
+                if os.geteuid() == 0:
+                    # the folder belongs to the service account, so never follow a link here as root
+                    fd = os.open(storage, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+                    try:
+                        info = os.fstat(fd)
+                        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                            raise OSError(f'{storage} is not a plain file')
+                        os.fchown(fd, pwd.getpwnam(cfg.USER).pw_uid, grp.getgrnam(cfg.GROUP).gr_gid)
+                    finally:
+                        os.close(fd)
             if storage_type == 'config':
                 storage = cfg.STORE_SQLITE_CONFIG
             self.connection = self.db_module.connect(storage, check_same_thread = False)
