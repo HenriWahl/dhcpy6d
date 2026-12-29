@@ -50,6 +50,8 @@ case "$1" in
     if [ ! -e /var/lib/dhcpy6d/volatile.sqlite ]; then
         touch /var/lib/dhcpy6d/volatile.sqlite
     fi
+    chown $SERVER_USER:$SERVER_GROUP /var/log/dhcpy6d.log
+    chmod 0660 /var/log/dhcpy6d.log
     # Preserve private authentication keys and replay counters across upgrades.
     python3 /usr/share/dhcpy6d/setup-reconfigure-state "$SERVER_HOME" "$SERVER_USER" "$SERVER_GROUP"
     # The service account can replace this file, so do not touch it through a link
