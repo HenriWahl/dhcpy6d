@@ -11,6 +11,8 @@ cd /dhcpy6d
 # import signing key, stored from GitHub secrets in workflow
 gpg --import signing_key.asc
 
+ls -lR
+
 # put package to its later place
 cp -r build-debian/*.deb dhcpy6d-jekyll/docs/repo/${RELEASE}/debian
 
