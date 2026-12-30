@@ -52,6 +52,8 @@ case "$1" in
     fi
     chown $SERVER_USER:$SERVER_GROUP /var/log/dhcpy6d.log
     chmod 0660 /var/log/dhcpy6d.log
+    chown root:root /var/lib/dhcpy6d/environment-prefix
+    chmod 0644 /var/lib/dhcpy6d/environment-prefix
     # The service account can replace this file, so do not touch it through a link
     if [ -f /var/lib/dhcpy6d/volatile.sqlite ] && [ ! -L /var/lib/dhcpy6d/volatile.sqlite ]; then
         chown -h $SERVER_USER:$SERVER_GROUP /var/lib/dhcpy6d/volatile.sqlite
