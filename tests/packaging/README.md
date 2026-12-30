@@ -14,7 +14,14 @@ docker run --rm --network none \
 
 The test performs real Debian install, reinstall/upgrade and purge operations.
 It verifies private state ownership/mode, preserved state bytes and local config,
-the installed section-7 manual, and cleanup on purge. It also parses the RPM spec
-with `rpmspec` and executes the expanded `%post` scriptlet twice to check state
-preservation. This validates RPM scriptlet behavior, not a full RPM build/install.
-No service is started and no production state is mounted.
+the installed section-7 manual, and cleanup on purge. It checks installation and
+upgrades both when the optional `environment-prefix` file is absent and when it
+already exists, including preservation of its content, root ownership and mode
+0644. A symlink check ensures the file cannot redirect ownership changes outside
+the service state directory. Purge coverage includes Reconfigure state and its
+SQLite sidecars, volatile SQLite state, and log files.
+
+The test also parses the RPM spec with `rpmspec` and executes the expanded
+`%post` scriptlet twice to check state preservation. This validates RPM
+scriptlet behavior, not a full RPM build/install. No service is started and no
+production state is mounted.

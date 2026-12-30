@@ -85,8 +85,12 @@ dpkg -i "$package" >/tmp/upgrade-with-prefix-link.log 2>&1 || {
 [ "$(stat -c '%U:%G %a' /tmp/environment-prefix-target)" = 'root:root 600' ]
 
 for suffix in -journal -wal -shm; do touch "$state$suffix"; done
+touch /var/log/dhcpy6d.log.extra
 dpkg --purge dhcpy6d >/tmp/purge.log 2>&1 || { cat /tmp/purge.log; exit 1; }
 for suffix in '' -journal -wal -shm; do [ ! -e "$state$suffix" ]; done
+[ ! -e /var/lib/dhcpy6d/volatile.sqlite ]
+[ ! -e /var/log/dhcpy6d.log ]
+[ ! -e /var/log/dhcpy6d.log.extra ]
 printf 'Debian install, upgrade preservation, manpage and purge passed\n'
 
 # Parse the actual RPM spec, then exercise its expanded %post for install/upgrade.
