@@ -19,7 +19,7 @@ jobs:
       matrix:
         client: [kea, dhclient, dhcpcd, networkd]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build isolated test image
         run: docker build -t dhcpy6d-e2e:local -f tests/e2e/Dockerfile .
       - name: Run real client and relay tests
@@ -28,7 +28,7 @@ jobs:
         run: scripts/test-e2e.sh "${{ matrix.client }}"
       - name: Upload packet captures, logs, versions and JUnit results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dhcpv6-${{ matrix.client }}
           path: e2e-artifacts/
@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Debian build dependencies
         run: |
           sudo apt-get update
