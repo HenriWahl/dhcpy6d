@@ -7,6 +7,12 @@ set -eu
 }
 package=${1:?path to the built Debian package required}
 state=/var/lib/dhcpy6d/reconfigure.sqlite
+prefix=/var/lib/dhcpy6d/environment-prefix
+
+check_prefix_absent() {
+    [ ! -e "$prefix" ] && [ ! -L "$prefix" ]
+}
+
 # Slim images normally discard manuals during dpkg installation.
 python3 - <<'PYCODE'
 from pathlib import Path
@@ -19,6 +25,7 @@ PYCODE
 # Verify the real Debian postinst, then upgrade with existing authentication data.
 dpkg -i "$package" >/tmp/install.log 2>&1 || { cat /tmp/install.log; exit 1; }
 [ "$(stat -c '%U:%G %a' "$state")" = 'dhcpy6d:dhcpy6d 600' ]
+check_prefix_absent
 python3 - <<'PY'
 import gzip
 import shlex
@@ -38,6 +45,45 @@ dpkg -i "$package" >/tmp/upgrade.log 2>&1 || { cat /tmp/upgrade.log; exit 1; }
 [ "$(sha256sum "$state")" = "$checksum" ]
 [ "$(stat -c '%U:%G %a' "$state")" = 'dhcpy6d:dhcpy6d 600' ]
 cmp /etc/dhcpy6d.conf /tmp/config-before
+check_prefix_absent
+
+# Test a fresh installation with an existing optional prefix file.
+dpkg --purge dhcpy6d >/tmp/purge-before-prefix.log 2>&1 || {
+    cat /tmp/purge-before-prefix.log
+    exit 1
+}
+install -d -m 0770 -o dhcpy6d -g dhcpy6d /var/lib/dhcpy6d
+printf 'PREFIX_OPT=--prefix\nPREFIX_VAL=2001:db8:1234\n' > "$prefix"
+chmod 0600 "$prefix"
+cp "$prefix" /tmp/environment-prefix.expected
+dpkg -i "$package" >/tmp/install-with-prefix.log 2>&1 || {
+    cat /tmp/install-with-prefix.log
+    exit 1
+}
+cmp "$prefix" /tmp/environment-prefix.expected
+[ "$(stat -c '%U:%G %a' "$prefix")" = 'root:root 644' ]
+[ "$(stat -c '%U:%G %a' "$state")" = 'dhcpy6d:dhcpy6d 600' ]
+
+# Reinstallation with the optional file must preserve its contents and mode.
+dpkg -i "$package" >/tmp/upgrade-with-prefix.log 2>&1 || {
+    cat /tmp/upgrade-with-prefix.log
+    exit 1
+}
+cmp "$prefix" /tmp/environment-prefix.expected
+[ "$(stat -c '%U:%G %a' "$prefix")" = 'root:root 644' ]
+
+# A link must not redirect ownership changes outside the service state directory.
+printf 'untouched\n' > /tmp/environment-prefix-target
+chmod 0600 /tmp/environment-prefix-target
+rm "$prefix"
+ln -s /tmp/environment-prefix-target "$prefix"
+dpkg -i "$package" >/tmp/upgrade-with-prefix-link.log 2>&1 || {
+    cat /tmp/upgrade-with-prefix-link.log
+    exit 1
+}
+[ -L "$prefix" ]
+[ "$(stat -c '%U:%G %a' /tmp/environment-prefix-target)" = 'root:root 600' ]
+
 for suffix in -journal -wal -shm; do touch "$state$suffix"; done
 dpkg --purge dhcpy6d >/tmp/purge.log 2>&1 || { cat /tmp/purge.log; exit 1; }
 for suffix in '' -journal -wal -shm; do [ ! -e "$state$suffix" ]; done
