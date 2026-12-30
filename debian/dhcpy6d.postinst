@@ -54,6 +54,8 @@ case "$1" in
     chmod 0660 /var/log/dhcpy6d.log
     # Preserve private authentication keys and replay counters across upgrades.
     python3 /usr/share/dhcpy6d/setup-reconfigure-state "$SERVER_HOME" "$SERVER_USER" "$SERVER_GROUP"
+    chown root:root /var/lib/dhcpy6d/environment-prefix
+    chmod 0644 /var/lib/dhcpy6d/environment-prefix
     # The service account can replace this file, so do not touch it through a link
     if [ -f /var/lib/dhcpy6d/volatile.sqlite ] && [ ! -L /var/lib/dhcpy6d/volatile.sqlite ]; then
         chown -h $SERVER_USER:$SERVER_GROUP /var/lib/dhcpy6d/volatile.sqlite
