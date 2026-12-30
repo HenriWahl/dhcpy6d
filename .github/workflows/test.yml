@@ -19,7 +19,7 @@ jobs:
   fixed-prefix-startup:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Test startup route reconciliation without DHCP clients
         run: bash scripts/test-startup-routes.sh
       - uses: actions/upload-artifact@v4
