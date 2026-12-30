@@ -28,3 +28,4 @@ debian/tmp/
 debian/dhcpy6d/
 
 startup-route-artifacts/
+/mac-test-artifacts/

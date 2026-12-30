@@ -27,3 +27,15 @@ jobs:
         with:
           name: startup-route-artifacts
           path: startup-route-artifacts/
+
+  interface-mac-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Exercise duplicate link-local addresses on separate links
+        run: scripts/test-mac-integration.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: interface-mac-evidence
+          path: mac-test-artifacts/
