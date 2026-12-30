@@ -25,3 +25,7 @@ The test also parses the RPM spec with `rpmspec` and executes the expanded
 `%post` scriptlet twice to check state preservation. This validates RPM
 scriptlet behavior, not a full RPM build/install. No service is started and no
 production state is mounted.
+
+Workflow note: `.github/workflows/test.yml` and `.github/workflows/e2e.yml`
+both run this same Debian installation and RPM scriptlet check. Both jobs are
+retained for coverage; consider consolidating the duplicate execution separately.
