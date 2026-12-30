@@ -19,7 +19,7 @@ jobs:
   interface-mac-integration:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Exercise duplicate link-local addresses on separate links
         run: scripts/test-mac-integration.sh
       - uses: actions/upload-artifact@v4
