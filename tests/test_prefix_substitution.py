@@ -65,7 +65,7 @@ from dhcpy6d.client.from_config import from_config
 from dhcpy6d.config import cfg
 from dhcpy6d.helpers import (inject_dynamic_prefix,
                              normalize_route_prefix)
-from dhcpy6d.route import manage_prefixes_routes
+from dhcpy6d.route import manage_prefixes_routes, modify_route
 from dhcpy6d.storage.store import ClientConfig
 from dhcpy6d.threads import RouteThread
 from dhcpy6d.globals import route_queue, timer
@@ -293,6 +293,37 @@ class PrefixSubstitutionTest(unittest.TestCase):
             '2001:0db8:0010:0020:0000:0000:0000:0000/63 '
             'fe80:0000:0000:0000:0000:0000:0000:0002 dmz',
         )
+
+    def test_up_skips_withdrawn_prefixes(self):
+        cfg.CLASSES['default'].CALL_UP = '/usr/sbin/dhcpy6d-add-route $prefix$ $router$'
+
+        def make_prefix(value, valid):
+            return SimpleNamespace(
+                PREFIX=value,
+                LENGTH='56',
+                VALID=valid,
+                ROUTE_LINK_LOCAL=True,
+            )
+
+        client = SimpleNamespace(
+            client_class='default',
+            prefix_route_link_local=False,
+            addresses=[SimpleNamespace(ADDRESS='2001:db8::1')],
+            prefixes=[
+                make_prefix('2001:db8:1::', True),
+                make_prefix('2001:db8:2::', False),
+            ],
+        )
+        transaction = SimpleNamespace(client=client, client_llip='fe80::1')
+
+        while not route_queue.empty():
+            route_queue.get_nowait()
+        modify_route(transaction, 'up')
+
+        queued = []
+        while not route_queue.empty():
+            queued.append(route_queue.get_nowait())
+        self.assertEqual([entry[2] for entry in queued], ['2001:db8:1::'])
 
     def test_manage_prefixes_routes_deconfigures_stale_active_route(self):
         class _MockStore:
