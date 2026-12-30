@@ -52,8 +52,26 @@ case "$1" in
     fi
     chown $SERVER_USER:$SERVER_GROUP /var/log/dhcpy6d.log
     chmod 0660 /var/log/dhcpy6d.log
-    chown root:root /var/lib/dhcpy6d/environment-prefix
-    chmod 0644 /var/lib/dhcpy6d/environment-prefix
+    # Keep the optional systemd EnvironmentFile absent unless it already exists.
+    if [ -f /var/lib/dhcpy6d/environment-prefix ] && [ ! -L /var/lib/dhcpy6d/environment-prefix ]; then
+        # Lock the service-writable directory while checking and changing the file.
+        (
+            restore_state_dir() {
+                chown $SERVER_USER:$SERVER_GROUP /var/lib/dhcpy6d
+                chmod 0770 /var/lib/dhcpy6d
+            }
+            trap restore_state_dir EXIT
+            chmod 000 /var/lib/dhcpy6d
+            chown root:root /var/lib/dhcpy6d
+            chmod 0700 /var/lib/dhcpy6d
+            if [ -f /var/lib/dhcpy6d/environment-prefix ] && [ ! -L /var/lib/dhcpy6d/environment-prefix ]; then
+                chown root:root /var/lib/dhcpy6d/environment-prefix
+                chmod 0644 /var/lib/dhcpy6d/environment-prefix
+            fi
+            restore_state_dir
+            trap - EXIT
+        )
+    fi
     # The service account can replace this file, so do not touch it through a link
     if [ -f /var/lib/dhcpy6d/volatile.sqlite ] && [ ! -L /var/lib/dhcpy6d/volatile.sqlite ]; then
         chown -h $SERVER_USER:$SERVER_GROUP /var/lib/dhcpy6d/volatile.sqlite
