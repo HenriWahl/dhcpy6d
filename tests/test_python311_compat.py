@@ -143,7 +143,7 @@ class RouteRenewalTest(unittest.TestCase):
             cfg.IGNORE_UNKNOWN_CLIENTS = False
             cfg.REQUEST_LIMIT = 0
             cfg.INTERFACE = ['eth0']
-            cfg.DNS_UPDATE = False
+            cfg.DNS_UPDATE = True
             for message_type in (handler_module.CONST.MESSAGE.RENEW,
                                  handler_module.CONST.MESSAGE.REBIND):
                 handler = object.__new__(handler_module.RequestHandler)
@@ -151,13 +151,35 @@ class RouteRenewalTest(unittest.TestCase):
                 handler.request = (bytes.fromhex(
                     f'{message_type:02x}0000010001000400010001'), None)
                 handler.build_response = mock.Mock()
+                calls = []
+
+                def store_async(transaction, now):
+                    calls.append(('store', transaction, now))
+
+                def restore_route(transaction, action):
+                    calls.append(('route', transaction, action))
+
+                def update_dns(transaction):
+                    calls.append(('dns', transaction))
+
                 with mock.patch.object(handler_module.socket, 'if_indextoname', return_value='eth0'), \
                      mock.patch.object(handler_module, 'Transaction', Transaction), \
                      mock.patch.object(handler_module, 'Client', Client), \
-                     mock.patch.object(handler_module.volatile_store, 'store'), \
-                     mock.patch.object(handler_module, 'modify_route') as modify_route:
+                     mock.patch.object(handler_module.volatile_store, 'store_async',
+                                       side_effect=store_async), \
+                     mock.patch.object(handler_module, 'modify_route',
+                                       side_effect=restore_route), \
+                     mock.patch.object(handler_module, 'dns_update',
+                                       side_effect=update_dns):
                     handler.handle()
-                modify_route.assert_called_once_with(mock.ANY, 'up')
+                expected_calls = ['store', 'route']
+                if message_type == handler_module.CONST.MESSAGE.RENEW:
+                    expected_calls.append('dns')
+                self.assertEqual([call[0] for call in calls], expected_calls)
+                self.assertEqual(calls[1][2], 'up')
+                self.assertIsNot(calls[0][1], calls[1][1])
+                if message_type == handler_module.CONST.MESSAGE.RENEW:
+                    self.assertIs(calls[1][1], calls[2][1])
         finally:
             handler_module.transactions.clear()
             handler_module.transactions.update(transactions)
