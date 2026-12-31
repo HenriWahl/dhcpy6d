@@ -43,7 +43,7 @@ case "$1" in
     fi
     # 4. adjust file and directory permissions
     chown -R $SERVER_USER:$SERVER_GROUP $SERVER_HOME
-    chmod -R 0770 $SERVER_HOME
+    chmod 0770 $SERVER_HOME
     if [ ! -e /var/log/dhcpy6d.log ]; then
         touch /var/log/dhcpy6d.log
     fi
@@ -52,6 +52,8 @@ case "$1" in
     fi
     chown $SERVER_USER:$SERVER_GROUP /var/log/dhcpy6d.log
     chmod 0660 /var/log/dhcpy6d.log
+    # Preserve private authentication keys and replay counters across upgrades.
+    python3 /usr/share/dhcpy6d/setup-reconfigure-state "$SERVER_HOME" "$SERVER_USER" "$SERVER_GROUP"
     # Keep the optional systemd EnvironmentFile absent unless it already exists.
     if [ -f /var/lib/dhcpy6d/environment-prefix ] && [ ! -L /var/lib/dhcpy6d/environment-prefix ]; then
         # Lock the service-writable directory while checking and changing the file.

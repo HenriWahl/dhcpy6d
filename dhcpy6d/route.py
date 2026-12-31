@@ -48,6 +48,10 @@ def modify_route(transaction, mode):
             # collect possible prefixes, lengths and router ip addresses in list
             routes = list()
             for prefix in transaction.client.prefixes:
+                # A prefix with VALID=False is being withdrawn in this Reply
+                # (lifetime 0) and must not get an up route.
+                if mode == 'up' and not prefix.VALID:
+                    continue
                 # use LinkLocal Address of client if wanted, either by prefix or client configs
                 if prefix.ROUTE_LINK_LOCAL or transaction.client.prefix_route_link_local:
                     router = transaction.client_llip
