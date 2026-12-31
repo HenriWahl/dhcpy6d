@@ -340,8 +340,8 @@ class Interoperability(unittest.TestCase):
         if pd:
             event = lab.packet(7, predicate=lambda e: bool(resources(e, 25)))
             self.assertTrue(all(ipaddress.IPv6Network(p).subnet_of(ipaddress.IPv6Network('2001:db8:100::/48')) and valid > 0 for p, valid in resources(event, 25)))
-            self.assertTrue(lab.rows('prefixes'))
-        self.assertTrue(lab.rows('leases'))
+            lab.wait(lambda: lab.rows('prefixes'), description='delegated prefix persisted')
+        lab.wait(lambda: lab.rows('leases'), description='address lease persisted')
         return lab, event
 
     def test_address_and_options(self):

@@ -5,6 +5,7 @@ import tempfile
 import time
 import types
 import unittest
+from unittest import mock
 
 
 _TEMP_VOLATILE_DB = tempfile.NamedTemporaryFile(suffix='.sqlite', delete=False)
@@ -271,6 +272,59 @@ class VolatileStoreBatchTest(unittest.TestCase):
             time.sleep(0.01)
         self.assertEqual(calls[0][0:3], ('store', transaction, 100))
         self.assertTrue(answer_queue.empty())
+
+    def test_query_returns_database_failure_without_retrying(self):
+        query = 'SELECT unavailable'
+        store = object.__new__(Store)
+        store.query_queue = queue.Queue()
+        store.answer_queue = queue.Queue()
+        store.answers = {}
+        store.answer_queue.put({query: None})
+
+        self.assertIsNone(Store.query(store, query))
+        self.assertEqual(store.query_queue.qsize(), 1)
+
+    def test_sqlite_initial_schema_is_committed_before_return(self):
+        import sqlite3
+
+        with tempfile.NamedTemporaryFile(suffix='.sqlite') as database:
+            store = object.__new__(SQLite)
+            Store.__init__(store, queue.Queue(), queue.Queue())
+            store.db_module = sqlite3
+            store.connection = sqlite3.connect(database.name)
+            store.cursor = store.connection.cursor()
+            store.query = store.db_query
+
+            SQLite.check_storage(store)
+
+            with sqlite3.connect(database.name) as initialized:
+                self.assertEqual(
+                    initialized.execute(
+                        "SELECT item_value FROM meta WHERE item_key = 'version'"
+                    ).fetchone(),
+                    (str(Store.VOLATILE_SCHEMA_VERSION),),
+                )
+                self.assertIn('leases', {
+                    row[0] for row in initialized.execute(
+                        "SELECT name FROM sqlite_master WHERE type = 'table'"
+                    )
+                })
+            store.close()
+
+    def test_sqlite_initialization_failure_is_propagated(self):
+        import sqlite3
+
+        store = object.__new__(SQLite)
+        Store.__init__(store, queue.Queue(), queue.Queue())
+        store.connection = sqlite3.connect(':memory:')
+        store.connected = True
+
+        with mock.patch.object(Store, 'check_storage', side_effect=RuntimeError('schema failure')):
+            with self.assertRaisesRegex(RuntimeError, 'schema failure'):
+                SQLite.check_storage(store)
+
+        self.assertFalse(store.connected)
+        store.close()
 
     def test_sqlite_batch_rolls_back_all_writes_on_integrity_error(self):
         import sqlite3

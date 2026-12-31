@@ -75,6 +75,16 @@ class SQLite(Store):
             sys.stdout.flush()
             return None
 
+    def check_storage(self):
+        """Complete schema initialization and migrations before runtime writes."""
+        try:
+            super().check_storage()
+            self.connection.commit()
+        except Exception:
+            self.connection.rollback()
+            self.connected = False
+            raise
+
     def db_query(self, query):
         """
         execute query on DB

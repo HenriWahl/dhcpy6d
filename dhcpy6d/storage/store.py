@@ -161,16 +161,12 @@ class Store:
         put queries received into query queue and return the answers from answer queue
         """
         if query in self.answers:
-            answer = self.answers.pop(query)
-        else:
-            answer = None
-            while answer is None:
-                self.query_queue.put(query)
-                self.answers.update(self.answer_queue.get())
-                # just make sure the right answer comes back
-                if query in self.answers:
-                    answer = self.answers.pop(query)
-        return answer
+            return self.answers.pop(query)
+
+        while query not in self.answers:
+            self.query_queue.put(query)
+            self.answers.update(self.answer_queue.get())
+        return self.answers.pop(query)
 
     def query_batch(self, queries):
         """Execute write queries in order.
