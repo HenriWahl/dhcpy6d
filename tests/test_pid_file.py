@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from dhcpy6d.pidfile import write_pid_file
+from dhcpy6d.helpers import write_pid_file
 
 
 class PidFileTest(unittest.TestCase):
@@ -15,4 +15,3 @@ class PidFileTest(unittest.TestCase):
 
     def test_empty_path_is_ignored(self):
         self.assertIsNone(write_pid_file(None))
-
