@@ -16,8 +16,11 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA
 
+import atexit
 from binascii import (hexlify,
                       unhexlify)
+from os import getpid
+from pathlib import Path
 import string
 import ipaddress
 import shlex
@@ -393,3 +396,13 @@ def get_interfaces():
         interface = Interface(interface_tuple)
         interfaces[interface.name] = interface
     return interfaces
+
+
+def write_pid_file(path):
+    """Write the current daemon PID and remove the file at clean"""
+    if not path:
+        return
+    pid_file = Path(path)
+    pid_file.parent.mkdir(parents=True, exist_ok=True)
+    pid_file.write_text(f'{getpid()}\n')
+    atexit.register(lambda: pid_file.unlink(missing_ok=True))

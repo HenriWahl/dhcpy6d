@@ -34,7 +34,6 @@ import socket
 
 from dhcpy6d import UDPMulticastIPv6, reconfigure
 from dhcpy6d.config import cfg
-
 from dhcpy6d.globals import (config_answer_queue,
                              config_query_queue,
                              IF_NAME,
@@ -43,7 +42,7 @@ from dhcpy6d.globals import (config_answer_queue,
                              volatile_query_queue)
 from dhcpy6d.log import log
 from dhcpy6d.handler import RequestHandler
-
+from dhcpy6d.helpers import write_pid_file
 from dhcpy6d.route import manage_prefixes_routes
 from dhcpy6d.storage import (config_store,
                              QueryQueue,
@@ -58,6 +57,7 @@ from dhcpy6d.threads import (DNSQueryThread,
 def run():
     log.info('Starting dhcpy6d daemon...')
     log.info(f'Server DUID: {cfg.SERVERDUID}')
+    write_pid_file(cfg.cli_pid_file)
 
     # configure SocketServer
     UDPMulticastIPv6.address_family = socket.AF_INET6
