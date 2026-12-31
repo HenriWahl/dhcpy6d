@@ -43,15 +43,42 @@ case "$1" in
     fi
     # 4. adjust file and directory permissions
     chown -R $SERVER_USER:$SERVER_GROUP $SERVER_HOME
-    chmod -R 0770 $SERVER_HOME
+    chmod 0770 $SERVER_HOME
     if [ ! -e /var/log/dhcpy6d.log ]; then
         touch /var/log/dhcpy6d.log
     fi
     if [ ! -e /var/lib/dhcpy6d/volatile.sqlite ]; then
         touch /var/lib/dhcpy6d/volatile.sqlite
     fi
-    chown $SERVER_USER:$SERVER_GROUP /var/log/dhcpy6d.log /var/lib/dhcpy6d/volatile.sqlite
-    chmod 0660 /var/log/dhcpy6d.log /var/lib/dhcpy6d/volatile.sqlite
+    chown $SERVER_USER:$SERVER_GROUP /var/log/dhcpy6d.log
+    chmod 0660 /var/log/dhcpy6d.log
+    # Preserve private authentication keys and replay counters across upgrades.
+    python3 /usr/share/dhcpy6d/setup-reconfigure-state "$SERVER_HOME" "$SERVER_USER" "$SERVER_GROUP"
+    # Keep the optional systemd EnvironmentFile absent unless it already exists.
+    if [ -f /var/lib/dhcpy6d/environment-prefix ] && [ ! -L /var/lib/dhcpy6d/environment-prefix ]; then
+        # Lock the service-writable directory while checking and changing the file.
+        (
+            restore_state_dir() {
+                chown $SERVER_USER:$SERVER_GROUP /var/lib/dhcpy6d
+                chmod 0770 /var/lib/dhcpy6d
+            }
+            trap restore_state_dir EXIT
+            chmod 000 /var/lib/dhcpy6d
+            chown root:root /var/lib/dhcpy6d
+            chmod 0700 /var/lib/dhcpy6d
+            if [ -f /var/lib/dhcpy6d/environment-prefix ] && [ ! -L /var/lib/dhcpy6d/environment-prefix ]; then
+                chown root:root /var/lib/dhcpy6d/environment-prefix
+                chmod 0644 /var/lib/dhcpy6d/environment-prefix
+            fi
+            restore_state_dir
+            trap - EXIT
+        )
+    fi
+    # The service account can replace this file, so do not touch it through a link
+    if [ -f /var/lib/dhcpy6d/volatile.sqlite ] && [ ! -L /var/lib/dhcpy6d/volatile.sqlite ]; then
+        chown -h $SERVER_USER:$SERVER_GROUP /var/lib/dhcpy6d/volatile.sqlite
+        chmod 0660 /var/lib/dhcpy6d/volatile.sqlite
+    fi
     # 6. add DUID entry to /etc/default/dhcpy6d if not yet existing
     TMPFILE=`mktemp`
     cat /usr/share/dhcpy6d/default/dhcpy6d  > "${TMPFILE}"

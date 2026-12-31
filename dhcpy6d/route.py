@@ -1,6 +1,6 @@
 # DHCPy6d DHCPv6 Daemon
 #
-# Copyright (C) 2009-2024 Henri Wahl <henri@dhcpy6d.de>
+# Copyright (C) 2009-2026 Henri Wahl <henri@dhcpy6d.de>
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -48,6 +48,10 @@ def modify_route(transaction, mode):
             # collect possible prefixes, lengths and router ip addresses in list
             routes = list()
             for prefix in transaction.client.prefixes:
+                # A prefix with VALID=False is being withdrawn in this Reply
+                # (lifetime 0) and must not get an up route.
+                if mode == 'up' and not prefix.VALID:
+                    continue
                 # use LinkLocal Address of client if wanted, either by prefix or client configs
                 if prefix.ROUTE_LINK_LOCAL or transaction.client.prefix_route_link_local:
                     router = transaction.client_llip
@@ -123,8 +127,8 @@ def manage_prefixes_routes():
         except Exception as err:
             log.error(f"manage_prefixes_routes: removing invalid persisted route '{prefix}/{length}' via "
                       f"'{router}': {err}")
+            volatile_store.deactivate_prefix(prefix)
             volatile_store.remove_route(prefix)
-            continue
         if stale_prefix_configuration(prefix):
             log.error(f"manage_prefixes_routes: deconfiguring stale route for prefix '{prefix}'")
             volatile_store.deactivate_prefix(prefix)

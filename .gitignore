@@ -26,3 +26,9 @@ debian/*.debhelper.log
 debian/*.substvars
 debian/tmp/
 debian/dhcpy6d/
+
+# Docker interoperability test results
+e2e-artifacts/
+
+man/man7/*.7
+/mac-test-artifacts/

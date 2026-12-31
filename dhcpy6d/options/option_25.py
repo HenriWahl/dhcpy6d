@@ -1,6 +1,6 @@
 # DHCPy6d DHCPv6 Daemon
 #
-# Copyright (C) 2009-2024 Henri Wahl <henri@dhcpy6d.de>
+# Copyright (C) 2009-2026 Henri Wahl <henri@dhcpy6d.de>
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -39,7 +39,7 @@ class Option(OptionTemplate):
         options_answer_part = None
 
         # check if MAC of LLIP is really known
-        if transaction.client_llip in collected_macs or cfg.IGNORE_MAC:
+        if (transaction.interface, transaction.client_llip) in collected_macs or cfg.IGNORE_MAC:
             # collect client information
             if transaction.client is None:
                 transaction.client = Client(transaction)

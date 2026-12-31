@@ -16,7 +16,7 @@ MAC address aware DHCPv6 server
 Synopsis
 ========
 
-**dhcpy6d** [**-c** *file*] [**-u** *user*] [**-g** *group*] [**-p** *prefix*] [**-r** *yes|no*] [**-d** *duid*] [**-m** *message*] [**-G**]
+**dhcpy6d** [**-c** *file*] [**-u** *user*] [**-g** *group*] [**-p** *prefix*] [**-P** *pidfile*] [**-r** *yes|no*] [**-d** *duid*] [**-m** *message*] [**-G**]
 
 
 Description
@@ -65,10 +65,14 @@ Most configuration is done via the configuration file.
 **-d, --duid=<duid>**
     Set the DUID for the server. This argument is used by /etc/init.d/dhcpy6d and /lib/systemd/system/dhcpy6d.service respectively.
 
+**-P, --pid-file=<path>**
+    Write the running daemon's PID to *path*. The Debian systemd unit uses
+    */run/dhcpy6d/dhcpy6d.pid* in its runtime directory.
+
 **-p, --prefix=<prefix>**
-    Set the prefix which will be substituted for the $prefix$ variable in address definitions.
+    Set the prefix which will be substituted for the $prefix$ variable in address definitions and literal IPv6 configuration values.
     Useful for setups where the ISP uses a changing prefix.
-    The value is also used for fixed **address** and **prefix** entries in *dhcpy6d-clients.conf*.
+    The value is also used for fixed **address** and **prefix** entries in *dhcpy6d-clients.conf* and for server, DNS, and NTP endpoint addresses in *dhcpy6d.conf*.
     If a hexadecimal character follows directly after *$prefix$* (for example *$prefix$19::2*),
     dhcpy6d applies compatibility heuristics.
     Use explicit separators for deterministic behavior: *$prefix$:19::2* starts a new hextet,

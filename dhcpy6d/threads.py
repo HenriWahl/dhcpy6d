@@ -1,6 +1,6 @@
 # DHCPy6d DHCPv6 Daemon
 #
-# Copyright (C) 2009-2024 Henri Wahl <henri@dhcpy6d.de>
+# Copyright (C) 2009-2026 Henri Wahl <henri@dhcpy6d.de>
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -37,8 +37,8 @@ from .globals import (collected_macs,
                       resolver_update,
                       timer,
                       transactions)
-from .helpers import colonify_ip6
-from .helpers import normalize_route_prefix
+from .helpers import (colonify_ip6,
+                      normalize_route_prefix)
 from .log import log
 from .storage import volatile_store
 
@@ -113,7 +113,7 @@ class TidyUpThread(Thread):
                 for transaction in list(transactions.values()):
                     try:
                         if timer.time > transaction.timestamp + cfg.CLEANING_INTERVAL * 10:
-                            transactions.pop(transaction.client_llip + transaction.id)
+                            transactions.pop((transaction.interface, transaction.client_llip, transaction.id))
                     except Exception as err:
                         log.error(f'TidyUp: transaction {str(err)} has already been deleted')
                         traceback.print_exc(file=sys.stdout)
@@ -148,7 +148,7 @@ class TidyUpThread(Thread):
                         if record.timestamp + 60 * cfg.CLEANING_INTERVAL < timestamp:
                             if cfg.LOG_MAC_LLIP:
                                 log.info(f'deleted mac {record.mac} for llip {colonify_ip6(record.llip)}')
-                            collected_macs.pop(record.llip)
+                            collected_macs.pop((record.interface, record.llip), None)
                     del timestamp
                 time.sleep(cfg.CLEANING_INTERVAL)
         except:
@@ -216,13 +216,14 @@ class RouteThread(Thread):
         """
         while True:
             mode, call, prefix, length, router = self.route_queue.get()
-            call_real = f"{call} [prefix={prefix}, length={length}, router={router}, mode={mode}]"
             # subprocess needs list as argument which it gets by split()
             try:
                 call_real = self.build_route_call(mode, call, prefix, length, router)
                 result = subprocess.call(call_real.split(' '))
             except Exception as err:
                 result = err
+                # for logging
+                call_real = f"{call} [prefix={prefix}, length={length}, router={router}, mode={mode}]"
             # ignore result to avoid routes being set but not noted in database when a command like
             # 'ip -6 route delete' gives a return code not 0 because a route already exists
             if mode == 'up':

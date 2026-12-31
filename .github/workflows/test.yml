@@ -9,9 +9,45 @@ jobs:
   unittest-discover:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - name: Run all unit tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
+
+  interface-mac-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Exercise duplicate link-local addresses on separate links
+        run: scripts/test-mac-integration.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: interface-mac-evidence
+          path: mac-test-artifacts/
+
+  debian-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Debian build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debhelper dh-python fakeroot python3-all python3-setuptools python3-docutils
+      - name: Build Debian package
+        run: |
+          debian/rules clean
+          debian/rules build
+          fakeroot debian/rules binary
+      - name: Build isolated installation-check image
+        run: docker build -t dhcpy6d-packaging-check -f tests/packaging/Dockerfile .
+      - name: Check Debian installation, upgrade and purge
+        run: |
+          version="$(dpkg-parsechangelog -SVersion)"
+          package="$(readlink -f "../dhcpy6d_${version#*:}_all.deb")"
+          docker run --rm --network none \
+            --mount "type=bind,src=$PWD,dst=/src,readonly" \
+            --mount "type=bind,src=$package,dst=/tmp/package.deb,readonly" \
+            dhcpy6d-packaging-check sh /src/tests/packaging/check-install.sh /tmp/package.deb

@@ -1,6 +1,6 @@
 # DHCPy6d DHCPv6 Daemon
 #
-# Copyright (C) 2009-2024 Henri Wahl <henri@dhcpy6d.de>
+# Copyright (C) 2009-2026 Henri Wahl <henri@dhcpy6d.de>
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -67,9 +67,10 @@ class Timer:
 # global time variable, synchronized by TimerThread
 timer = Timer()
 
-# dictionary to store transactions - key is transaction ID, value a transaction object
+# Transactions are keyed by (interface, expanded link-local IP, transaction ID).
 transactions = {}
 # collected MAC addresses from clients, mapping to link local IPs
+# Neighbour identity is (interface name, expanded link-local address).
 collected_macs = {}
 
 # queues for queries

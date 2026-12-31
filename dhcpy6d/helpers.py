@@ -1,6 +1,6 @@
 # DHCPy6d DHCPv6 Daemon
 #
-# Copyright (C) 2009-2024 Henri Wahl <henri@dhcpy6d.de>
+# Copyright (C) 2009-2026 Henri Wahl <henri@dhcpy6d.de>
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -16,8 +16,11 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA
 
+import atexit
 from binascii import (hexlify,
                       unhexlify)
+from os import getpid
+from pathlib import Path
 import string
 import ipaddress
 import shlex
@@ -50,7 +53,7 @@ class Interface:
 class NeighborCacheRecord:
     """
     object for neighbor cache entries to be returned by get_neighbor_cache_linux() and in CollectedMACs
-    .interface is only interesting for real neighbor cache records, to be ignored for collected MACs stored in DB
+    .interface scopes the link-local address, including persisted mappings.
     """
 
     def __init__(self, llip='', mac='', interface='', now=0):
@@ -393,3 +396,13 @@ def get_interfaces():
         interface = Interface(interface_tuple)
         interfaces[interface.name] = interface
     return interfaces
+
+
+def write_pid_file(path):
+    """Write the current daemon PID and remove the file at clean"""
+    if not path:
+        return
+    pid_file = Path(path)
+    pid_file.parent.mkdir(parents=True, exist_ok=True)
+    pid_file.write_text(f'{getpid()}\n')
+    atexit.register(lambda: pid_file.unlink(missing_ok=True))

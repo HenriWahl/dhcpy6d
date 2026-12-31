@@ -1,6 +1,6 @@
 # DHCPy6d DHCPv6 Daemon
 #
-# Copyright (C) 2009-2024 Henri Wahl <henri@dhcpy6d.de>
+# Copyright (C) 2009-2026 Henri Wahl <henri@dhcpy6d.de>
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -253,6 +253,20 @@ def reuse_lease(client=None, client_config=None, transaction=None):
                             # if the original prefix type is no longer configured, do not
                             # continue to advertise it as valid. It will be refused later
                             # with preferred/valid lifetime 0 via transaction prefix diff.
+
+        if client_config is not None and client_config.PREFIX is not None and \
+                transaction.interface in cfg.CLASSES[client.client_class].INTERFACE:
+            active_prefixes = {decompress_prefix(prefix.PREFIX, prefix.LENGTH)
+                               for prefix in client.prefixes}
+            for prefix in client_config.PREFIX:
+                configured_prefix = decompress_prefix(prefix['address'], prefix['length'])
+                if configured_prefix not in active_prefixes:
+                    client.prefixes.append(Prefix(prefix=prefix['address'],
+                                                  length=prefix['length'],
+                                                  preferred_lifetime=cfg.PREFERRED_LIFETIME,
+                                                  valid_lifetime=cfg.VALID_LIFETIME,
+                                                  route_link_local=client_config.PREFIX_ROUTE_LINK_LOCAL))
+                    active_prefixes.add(configured_prefix)
 
         # important indent here, has to match for...prefixes-loop!
         # look for prefixes in transaction that are invalid and add them

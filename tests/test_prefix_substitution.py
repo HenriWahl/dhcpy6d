@@ -65,7 +65,7 @@ from dhcpy6d.client.from_config import from_config
 from dhcpy6d.config import cfg
 from dhcpy6d.helpers import (inject_dynamic_prefix,
                              normalize_route_prefix)
-from dhcpy6d.route import manage_prefixes_routes
+from dhcpy6d.route import manage_prefixes_routes, modify_route
 from dhcpy6d.storage.store import ClientConfig
 from dhcpy6d.threads import RouteThread
 from dhcpy6d.globals import route_queue, timer
@@ -294,6 +294,37 @@ class PrefixSubstitutionTest(unittest.TestCase):
             'fe80:0000:0000:0000:0000:0000:0000:0002 dmz',
         )
 
+    def test_up_skips_withdrawn_prefixes(self):
+        cfg.CLASSES['default'].CALL_UP = '/usr/sbin/dhcpy6d-add-route $prefix$ $router$'
+
+        def make_prefix(value, valid):
+            return SimpleNamespace(
+                PREFIX=value,
+                LENGTH='56',
+                VALID=valid,
+                ROUTE_LINK_LOCAL=True,
+            )
+
+        client = SimpleNamespace(
+            client_class='default',
+            prefix_route_link_local=False,
+            addresses=[SimpleNamespace(ADDRESS='2001:db8::1')],
+            prefixes=[
+                make_prefix('2001:db8:1::', True),
+                make_prefix('2001:db8:2::', False),
+            ],
+        )
+        transaction = SimpleNamespace(client=client, client_llip='fe80::1')
+
+        while not route_queue.empty():
+            route_queue.get_nowait()
+        modify_route(transaction, 'up')
+
+        queued = []
+        while not route_queue.empty():
+            queued.append(route_queue.get_nowait())
+        self.assertEqual([entry[2] for entry in queued], ['2001:db8:1::'])
+
     def test_manage_prefixes_routes_deconfigures_stale_active_route(self):
         class _MockStore:
             def __init__(self):
@@ -398,6 +429,60 @@ class PrefixSubstitutionTest(unittest.TestCase):
             self.assertEqual(mock_store.deactivated, ['20010db808388fa30000000000000002'])
         finally:
             reuse_lease_module.volatile_store = original_store
+
+
+class PrefixOptionSubstitutionTest(unittest.TestCase):
+    def test_keeps_empty_literal_ipv6_options_empty(self):
+        from dhcpy6d.config import BootFile, Class, inject_dynamic_prefix_options
+
+        class Config:
+            ADDRESS = '$prefix$19::1'
+            NAMESERVER = ''
+            NTP_SERVER = ''
+            SNTP_SERVERS = ''
+            DNS_UPDATE_NAMESERVER = ''
+            CLASSES = {'default': Class('default')}
+            BOOTFILES = {'pxe': BootFile('pxe')}
+
+        Config.BOOTFILES['pxe'].BOOTFILE_URL = ''
+        Config.CLASSES['default'].NAMESERVER = ''
+        Config.CLASSES['default'].NTP_SERVER = ''
+
+        inject_dynamic_prefix_options(Config, '2001:db8:100:20')
+
+        self.assertEqual(Config.NAMESERVER, '')
+        self.assertEqual(Config.NTP_SERVER, '')
+        self.assertEqual(Config.SNTP_SERVERS, '')
+        self.assertEqual(Config.DNS_UPDATE_NAMESERVER, '')
+        self.assertEqual(Config.CLASSES['default'].NAMESERVER, '')
+        self.assertEqual(Config.CLASSES['default'].NTP_SERVER, '')
+
+    def test_expands_global_and_class_literal_ipv6_options(self):
+        from dhcpy6d.config import BootFile, Class, inject_dynamic_prefix_options
+
+        class Config:
+            ADDRESS = '$prefix$19::1'
+            NAMESERVER = '$prefix$19::53 fd00::53'
+            NTP_SERVER = '$prefix$19::123 time.example.test'
+            SNTP_SERVERS = '$prefix$19::124'
+            DNS_UPDATE_NAMESERVER = '$prefix$19::5353'
+            CLASSES = {'default': Class('default')}
+            BOOTFILES = {'pxe': BootFile('pxe')}
+
+        Config.BOOTFILES['pxe'].BOOTFILE_URL = 'tftp://[$prefix$19::1]/default.ipxe'
+        Config.CLASSES['default'].NAMESERVER = '$prefix$19::54'
+        Config.CLASSES['default'].NTP_SERVER = '$prefix$19::125 ntp.example.test'
+        inject_dynamic_prefix_options(Config, '2001:db8:100:20')
+
+        self.assertEqual(Config.ADDRESS, '2001:db8:100:2019::1')
+        self.assertEqual(Config.NAMESERVER, '2001:db8:100:2019::53 fd00::53')
+        self.assertEqual(Config.NTP_SERVER, '2001:db8:100:2019::123 time.example.test')
+        self.assertEqual(Config.SNTP_SERVERS, '2001:db8:100:2019::124')
+        self.assertEqual(Config.DNS_UPDATE_NAMESERVER, '2001:db8:100:2019::5353')
+        self.assertEqual(Config.BOOTFILES['pxe'].BOOTFILE_URL, 'tftp://[2001:db8:100:2019::1]/default.ipxe')
+        self.assertEqual(Config.CLASSES['default'].NAMESERVER, '2001:db8:100:2019::54')
+        self.assertEqual(Config.CLASSES['default'].NTP_SERVER,
+                         '2001:db8:100:2019::125 ntp.example.test')
 
 
 if __name__ == "__main__":
