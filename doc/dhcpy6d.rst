@@ -70,9 +70,9 @@ Most configuration is done via the configuration file.
     */run/dhcpy6d/dhcpy6d.pid* in its runtime directory.
 
 **-p, --prefix=<prefix>**
-    Set the prefix which will be substituted for the $prefix$ variable in address definitions.
+    Set the prefix which will be substituted for the $prefix$ variable in address definitions and literal IPv6 configuration values.
     Useful for setups where the ISP uses a changing prefix.
-    The value is also used for fixed **address** and **prefix** entries in *dhcpy6d-clients.conf*.
+    The value is also used for fixed **address** and **prefix** entries in *dhcpy6d-clients.conf* and for server, DNS, and NTP endpoint addresses in *dhcpy6d.conf*.
     If a hexadecimal character follows directly after *$prefix$* (for example *$prefix$19::2*),
     dhcpy6d applies compatibility heuristics.
     Use explicit separators for deterministic behavior: *$prefix$:19::2* starts a new hextet,
